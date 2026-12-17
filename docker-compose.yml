@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: change_me_local_password
+      POSTGRES_DB: ats_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - ats_pgdata:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./backend
+    env_file:
+      - ./backend/.env
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:change_me_local_password@postgres:5432/ats_db
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/uploads/resumes:/app/uploads/resumes
+    depends_on:
+      - postgres
+
+  candidate-portal:
+    build:
+      context: ./frontend/candidate-portal
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+  recruiter-portal:
+    build:
+      context: ./frontend/recruiter-portal
+    ports:
+      - "5174:80"
+    depends_on:
+      - backend
+
+volumes:
+  ats_pgdata:
